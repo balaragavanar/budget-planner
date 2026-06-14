@@ -1,0 +1,959 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+    <meta charset="UTF-8">
+    <meta name="viewport" content="width=device-width, initial-scale=1.0">
+    <title>Budget Planner - 50/30/20 Rule</title>
+    <script src="https://cdnjs.cloudflare.com/ajax/libs/Chart.js/3.9.1/chart.min.js"></script>
+    <style>
+        * {
+            margin: 0;
+            padding: 0;
+            box-sizing: border-box;
+        }
+
+        body {
+            font-family: 'Segoe UI', Tahoma, Geneva, Verdana, sans-serif;
+            background: linear-gradient(135deg, #0a0e27 0%, #1a0033 50%, #0a0e27 100%);
+            min-height: 100vh;
+            color: #00D9FF;
+            padding: 20px;
+        }
+
+        .header {
+            text-align: center;
+            margin-bottom: 40px;
+            border-bottom: 3px solid #00FF41;
+            padding-bottom: 30px;
+        }
+
+        .header h1 {
+            font-size: 3.5em;
+            color: #00FF41;
+            text-shadow: 0 0 20px #00FF41;
+            margin-bottom: 10px;
+            letter-spacing: 3px;
+        }
+
+        .header p {
+            font-size: 1.2em;
+            color: #00D9FF;
+            text-shadow: 0 0 10px #00D9FF;
+        }
+
+        .container {
+            max-width: 1400px;
+            margin: 0 auto;
+        }
+
+        .top-section {
+            display: grid;
+            grid-template-columns: 1fr 1fr;
+            gap: 30px;
+            margin-bottom: 30px;
+        }
+
+        .section {
+            background: rgba(15, 15, 35, 0.9);
+            border: 2px solid;
+            border-radius: 12px;
+            padding: 30px;
+            box-shadow: 0 0 30px rgba(255, 0, 110, 0.3);
+        }
+
+        .section-pink {
+            border-color: #FF006E;
+            box-shadow: 0 0 30px rgba(255, 0, 110, 0.3);
+        }
+
+        .section-cyan {
+            border-color: #00D9FF;
+            box-shadow: 0 0 30px rgba(0, 217, 255, 0.3);
+        }
+
+        .section-green {
+            border-color: #00FF41;
+            box-shadow: 0 0 30px rgba(0, 255, 65, 0.3);
+        }
+
+        .section h2 {
+            font-size: 1.8em;
+            margin-bottom: 25px;
+            letter-spacing: 2px;
+        }
+
+        .section-pink h2 {
+            color: #FF006E;
+        }
+
+        .section-cyan h2 {
+            color: #00D9FF;
+        }
+
+        .section-green h2 {
+            color: #00FF41;
+        }
+
+        .input-group {
+            display: flex;
+            flex-direction: column;
+            margin-bottom: 20px;
+        }
+
+        label {
+            margin-bottom: 8px;
+            font-weight: bold;
+            font-size: 0.95em;
+            letter-spacing: 1px;
+        }
+
+        input, select {
+            padding: 12px;
+            border: 2px solid #00FF41;
+            border-radius: 8px;
+            background-color: rgba(0, 255, 65, 0.08);
+            color: #00FF41;
+            font-size: 1em;
+            font-weight: bold;
+            transition: all 0.3s;
+        }
+
+        input:focus, select:focus {
+            outline: none;
+            box-shadow: 0 0 20px rgba(0, 255, 65, 0.6);
+            border-color: #00FF41;
+        }
+
+        /* SMALLER ALLOCATION BOXES */
+        .budget-display {
+            display: grid;
+            grid-template-columns: repeat(3, 1fr);
+            gap: 12px;
+            margin: 20px 0;
+        }
+
+        .budget-card {
+            padding: 12px;
+            border-radius: 8px;
+            border: 2px solid;
+            background-color: rgba(0, 255, 65, 0.08);
+            text-align: center;
+        }
+
+        .budget-card-needs {
+            border-color: #00FF41;
+        }
+
+        .budget-card-wants {
+            border-color: #FF006E;
+            background-color: rgba(255, 0, 110, 0.08);
+        }
+
+        .budget-card-savings {
+            border-color: #00D9FF;
+            background-color: rgba(0, 217, 255, 0.08);
+        }
+
+        .budget-label {
+            font-size: 0.75em;
+            margin-bottom: 5px;
+            opacity: 0.9;
+            letter-spacing: 0.5px;
+            font-weight: bold;
+        }
+
+        .budget-desc {
+            font-size: 0.65em;
+            opacity: 0.6;
+            margin-bottom: 5px;
+        }
+
+        .budget-amount {
+            font-size: 1.2em;
+            font-weight: bold;
+        }
+
+        .budget-card-needs .budget-amount {
+            color: #00FF41;
+        }
+
+        .budget-card-wants .budget-amount {
+            color: #FF006E;
+        }
+
+        .budget-card-savings .budget-amount {
+            color: #00D9FF;
+        }
+
+        .pie-chart-container {
+            position: relative;
+            height: 300px;
+            margin: 20px 0;
+        }
+
+        .stats-grid {
+            display: grid;
+            grid-template-columns: repeat(3, 1fr);
+            gap: 15px;
+            margin-top: 20px;
+        }
+
+        .stat-box {
+            padding: 15px;
+            border-radius: 10px;
+            text-align: center;
+            border: 2px solid;
+        }
+
+        .stat-label {
+            font-size: 0.75em;
+            margin-bottom: 8px;
+            opacity: 0.8;
+            letter-spacing: 1px;
+        }
+
+        .stat-value {
+            font-size: 1.5em;
+            font-weight: bold;
+        }
+
+        .stat-green {
+            border-color: #00FF41;
+            background-color: rgba(0, 255, 65, 0.08);
+        }
+
+        .stat-green .stat-value {
+            color: #00FF41;
+        }
+
+        .stat-pink {
+            border-color: #FF006E;
+            background-color: rgba(255, 0, 110, 0.08);
+        }
+
+        .stat-pink .stat-value {
+            color: #FF006E;
+        }
+
+        .stat-cyan {
+            border-color: #00D9FF;
+            background-color: rgba(0, 217, 255, 0.08);
+        }
+
+        .stat-cyan .stat-value {
+            color: #00D9FF;
+        }
+
+        /* PLANNING SECTION */
+        .planning-section {
+            background: rgba(15, 15, 35, 0.9);
+            border: 2px solid #00FF41;
+            border-radius: 12px;
+            padding: 30px;
+            margin-bottom: 30px;
+            box-shadow: 0 0 30px rgba(0, 255, 65, 0.3);
+        }
+
+        .planning-section h2 {
+            color: #00FF41;
+            font-size: 1.8em;
+            margin-bottom: 25px;
+            letter-spacing: 2px;
+        }
+
+        .planning-grid {
+            display: grid;
+            grid-template-columns: repeat(3, 1fr);
+            gap: 20px;
+        }
+
+        .plan-card {
+            padding: 20px;
+            border-radius: 10px;
+            border: 2px solid;
+            background-color: rgba(0, 255, 65, 0.08);
+        }
+
+        .plan-card-needs {
+            border-color: #00FF41;
+        }
+
+        .plan-card-wants {
+            border-color: #FF006E;
+            background-color: rgba(255, 0, 110, 0.08);
+        }
+
+        .plan-card-savings {
+            border-color: #00D9FF;
+            background-color: rgba(0, 217, 255, 0.08);
+        }
+
+        .plan-title {
+            font-size: 1.1em;
+            font-weight: bold;
+            margin-bottom: 10px;
+            letter-spacing: 1px;
+        }
+
+        .plan-card-needs .plan-title {
+            color: #00FF41;
+        }
+
+        .plan-card-wants .plan-title {
+            color: #FF006E;
+        }
+
+        .plan-card-savings .plan-title {
+            color: #00D9FF;
+        }
+
+        .plan-budget {
+            font-size: 1.4em;
+            font-weight: bold;
+            margin-bottom: 12px;
+            padding-bottom: 12px;
+            border-bottom: 1px solid rgba(0, 217, 255, 0.3);
+        }
+
+        .plan-card-needs .plan-budget {
+            color: #00FF41;
+        }
+
+        .plan-card-wants .plan-budget {
+            color: #FF006E;
+        }
+
+        .plan-card-savings .plan-budget {
+            color: #00D9FF;
+        }
+
+        .plan-items {
+            text-align: left;
+            font-size: 0.8em;
+            color: #00D9FF;
+            line-height: 1.8;
+        }
+
+        .plan-item {
+            padding: 6px 0;
+            border-bottom: 1px solid rgba(0, 217, 255, 0.2);
+            display: flex;
+            justify-content: space-between;
+        }
+
+        .plan-item:last-child {
+            border-bottom: none;
+        }
+
+        .item-label {
+            color: #00FF41;
+            font-weight: bold;
+        }
+
+        .item-amount {
+            color: #FF006E;
+            font-weight: bold;
+        }
+
+        /* EXPENSE TRACKING SECTION */
+        .expense-section {
+            display: grid;
+            grid-template-columns: 1fr 1fr;
+            gap: 30px;
+            margin-bottom: 30px;
+        }
+
+        .expense-input-row {
+            display: grid;
+            grid-template-columns: 1fr;
+            gap: 15px;
+            margin-bottom: 15px;
+        }
+
+        button {
+            padding: 14px;
+            border: none;
+            border-radius: 8px;
+            font-size: 1em;
+            font-weight: bold;
+            cursor: pointer;
+            transition: all 0.3s;
+            letter-spacing: 1px;
+        }
+
+        .btn-add {
+            background-color: #00FF41;
+            color: #0a0e27;
+            box-shadow: 0 0 20px rgba(0, 255, 65, 0.5);
+        }
+
+        .btn-add:hover {
+            box-shadow: 0 0 30px rgba(0, 255, 65, 0.8);
+            transform: scale(1.05);
+        }
+
+        .btn-clear {
+            background-color: transparent;
+            color: #FF006E;
+            border: 2px solid #FF006E;
+        }
+
+        .btn-clear:hover {
+            background-color: rgba(255, 0, 110, 0.2);
+        }
+
+        .btn-delete {
+            background-color: #FF006E;
+            color: white;
+            padding: 6px 12px;
+            font-size: 0.75em;
+            border: none;
+            margin-left: 10px;
+            cursor: pointer;
+        }
+
+        .btn-delete:hover {
+            background-color: #ff0055;
+        }
+
+        .expenses-list {
+            max-height: 400px;
+            overflow-y: auto;
+        }
+
+        .expense-item {
+            display: flex;
+            justify-content: space-between;
+            align-items: center;
+            padding: 12px;
+            background-color: rgba(0, 255, 65, 0.08);
+            margin-bottom: 10px;
+            border-radius: 8px;
+            border-left: 4px solid #00FF41;
+            animation: slideIn 0.3s ease-out;
+        }
+
+        @keyframes slideIn {
+            from {
+                opacity: 0;
+                transform: translateX(-20px);
+            }
+            to {
+                opacity: 1;
+                transform: translateX(0);
+            }
+        }
+
+        .expense-info {
+            flex: 1;
+        }
+
+        .expense-type {
+            font-weight: bold;
+            color: #00FF41;
+            font-size: 0.95em;
+        }
+
+        .expense-meta {
+            font-size: 0.75em;
+            color: #00D9FF;
+            margin-top: 3px;
+        }
+
+        .expense-amount {
+            font-weight: bold;
+            color: #FF006E;
+            font-size: 1.1em;
+            margin-right: 10px;
+        }
+
+        .no-expenses {
+            text-align: center;
+            padding: 30px;
+            color: #00D9FF;
+            opacity: 0.6;
+            font-size: 0.95em;
+        }
+
+        .chart-container {
+            position: relative;
+            height: 350px;
+            margin: 20px 0;
+        }
+
+        @media (max-width: 768px) {
+            .top-section {
+                grid-template-columns: 1fr;
+            }
+
+            .planning-grid {
+                grid-template-columns: 1fr;
+            }
+
+            .stats-grid {
+                grid-template-columns: 1fr;
+            }
+
+            .expense-section {
+                grid-template-columns: 1fr;
+            }
+
+            .budget-display {
+                grid-template-columns: 1fr;
+            }
+
+            .header h1 {
+                font-size: 2em;
+            }
+        }
+    </style>
+</head>
+<body>
+    <div class="header">
+        <h1>💰 BUDGET PLANNER</h1>
+        <p>50/30/20 Rule - Plan Your Money</p>
+    </div>
+
+    <div class="container">
+        <!-- TOP SECTION: Income Setup (Left) & Budget Breakdown (Right) -->
+        <div class="top-section">
+            <!-- LEFT: Income Setup -->
+            <div class="section section-pink">
+                <h2>📊 YOUR INCOME</h2>
+                
+                <div class="input-group">
+                    <label style="color: #00D9FF;">Monthly Income (₹)</label>
+                    <input type="number" id="monthlyIncome" placeholder="Enter your monthly income" min="0" step="100">
+                </div>
+
+                <h3 style="color: #00FF41; margin-top: 20px; margin-bottom: 15px; font-size: 1.1em;">50/30/20 ALLOCATION</h3>
+                
+                <div class="budget-display">
+                    <div class="budget-card budget-card-needs">
+                        <div class="budget-label" style="color: #00FF41;">NEEDS</div>
+                        <div class="budget-desc">50%</div>
+                        <div class="budget-amount" id="needsAmount">₹0</div>
+                    </div>
+                    <div class="budget-card budget-card-wants">
+                        <div class="budget-label" style="color: #FF006E;">WANTS</div>
+                        <div class="budget-desc">30%</div>
+                        <div class="budget-amount" id="wantsAmount">₹0</div>
+                    </div>
+                    <div class="budget-card budget-card-savings">
+                        <div class="budget-label" style="color: #00D9FF;">SAVINGS</div>
+                        <div class="budget-desc">20%</div>
+                        <div class="budget-amount" id="savingsAmount">₹0</div>
+                    </div>
+                </div>
+            </div>
+
+            <!-- RIGHT: Budget Breakdown Chart -->
+            <div class="section section-cyan">
+                <h2>📈 BUDGET BREAKDOWN</h2>
+                <div class="pie-chart-container">
+                    <canvas id="budgetChart"></canvas>
+                </div>
+                <div class="stats-grid">
+                    <div class="stat-box stat-green">
+                        <div class="stat-label">INCOME</div>
+                        <div class="stat-value" id="totalIncome">₹0</div>
+                    </div>
+                    <div class="stat-box stat-pink">
+                        <div class="stat-label">SPENT</div>
+                        <div class="stat-value" id="totalSpent">₹0</div>
+                    </div>
+                    <div class="stat-box stat-cyan">
+                        <div class="stat-label">BALANCE</div>
+                        <div class="stat-value" id="remaining">₹0</div>
+                    </div>
+                </div>
+            </div>
+        </div>
+
+        <!-- PLANNING SECTION: How to allocate remaining money -->
+        <div class="planning-section">
+            <h2>💡 HOW TO SPEND YOUR REMAINING BALANCE</h2>
+            
+            <div class="planning-grid">
+                <!-- NEEDS -->
+                <div class="plan-card plan-card-needs">
+                    <div class="plan-title">NEEDS (50%)</div>
+                    <div class="plan-budget" id="planNeedsAmount">₹0</div>
+                    <div class="plan-items">
+                        <div class="plan-item">
+                            <span class="item-label">Rent/Mortgage</span>
+                            <span class="item-amount" id="planNeedsRent">₹0</span>
+                        </div>
+                        <div class="plan-item">
+                            <span class="item-label">Food & Groceries</span>
+                            <span class="item-amount" id="planNeedsFood">₹0</span>
+                        </div>
+                        <div class="plan-item">
+                            <span class="item-label">Utilities</span>
+                            <span class="item-amount" id="planNeedsUtilities">₹0</span>
+                        </div>
+                        <div class="plan-item">
+                            <span class="item-label">Transport</span>
+                            <span class="item-amount" id="planNeedsTransport">₹0</span>
+                        </div>
+                        <div class="plan-item">
+                            <span class="item-label">Insurance</span>
+                            <span class="item-amount" id="planNeedsInsurance">₹0</span>
+                        </div>
+                    </div>
+                </div>
+
+                <!-- WANTS -->
+                <div class="plan-card plan-card-wants">
+                    <div class="plan-title">WANTS (30%)</div>
+                    <div class="plan-budget" id="planWantsAmount">₹0</div>
+                    <div class="plan-items">
+                        <div class="plan-item">
+                            <span class="item-label">Entertainment</span>
+                            <span class="item-amount" id="planWantsEntertainment">₹0</span>
+                        </div>
+                        <div class="plan-item">
+                            <span class="item-label">Dining Out</span>
+                            <span class="item-amount" id="planWantsDining">₹0</span>
+                        </div>
+                        <div class="plan-item">
+                            <span class="item-label">Shopping</span>
+                            <span class="item-amount" id="planWantsShopping">₹0</span>
+                        </div>
+                        <div class="plan-item">
+                            <span class="item-label">Hobbies</span>
+                            <span class="item-amount" id="planWantsHobbies">₹0</span>
+                        </div>
+                        <div class="plan-item">
+                            <span class="item-label">Subscriptions</span>
+                            <span class="item-amount" id="planWantsSubs">₹0</span>
+                        </div>
+                    </div>
+                </div>
+
+                <!-- SAVINGS -->
+                <div class="plan-card plan-card-savings">
+                    <div class="plan-title">SAVINGS (20%)</div>
+                    <div class="plan-budget" id="planSavingsAmount">₹0</div>
+                    <div class="plan-items">
+                        <div class="plan-item">
+                            <span class="item-label">Emergency Fund</span>
+                            <span class="item-amount" id="planSavingsEmergency">₹0</span>
+                        </div>
+                        <div class="plan-item">
+                            <span class="item-label">Investments</span>
+                            <span class="item-amount" id="planSavingsInvestment">₹0</span>
+                        </div>
+                        <div class="plan-item">
+                            <span class="item-label">Retirement</span>
+                            <span class="item-amount" id="planSavingsRetirement">₹0</span>
+                        </div>
+                        <div class="plan-item">
+                            <span class="item-label">Goals</span>
+                            <span class="item-amount" id="planSavingsGoals">₹0</span>
+                        </div>
+                        <div class="plan-item">
+                            <span class="item-label">Debt Payment</span>
+                            <span class="item-amount" id="planSavingsDebt">₹0</span>
+                        </div>
+                    </div>
+                </div>
+            </div>
+
+            <!-- Comparison Chart -->
+            <h3 style="color: #00FF41; margin-top: 30px; margin-bottom: 20px; font-size: 1.2em;">BUDGET vs ACTUAL SPENDING</h3>
+            <div class="chart-container">
+                <canvas id="comparisonChart"></canvas>
+            </div>
+        </div>
+
+        <!-- EXPENSE TRACKING & LOG SECTION -->
+        <div class="expense-section">
+            <!-- LEFT: Add Expense -->
+            <div class="section section-green">
+                <h2>➕ ADD EXPENSE</h2>
+                
+                <div class="expense-input-row">
+                    <div class="input-group">
+                        <label style="color: #00FF41;">Category</label>
+                        <select id="expenseCategory">
+                            <option value="">-- Choose --</option>
+                            <option value="Needs">Needs</option>
+                            <option value="Wants">Wants</option>
+                            <option value="Savings">Savings</option>
+                        </select>
+                    </div>
+                    <div class="input-group">
+                        <label style="color: #FF006E;">Expense Type</label>
+                        <input type="text" id="expenseType" placeholder="e.g., Rent, Movie">
+                    </div>
+                    <div class="input-group">
+                        <label style="color: #00D9FF;">Amount (₹)</label>
+                        <input type="number" id="expenseAmount" placeholder="Amount" min="0" step="10">
+                    </div>
+                </div>
+
+                <button class="btn-add" onclick="addExpense()">✓ ADD EXPENSE</button>
+                <button class="btn-clear" onclick="clearAllExpenses()" style="margin-top: 10px;">🗑 CLEAR ALL</button>
+            </div>
+
+            <!-- RIGHT: Expenses Log -->
+            <div class="section section-cyan">
+                <h2>📝 EXPENSES LOG</h2>
+                <div class="expenses-list" id="expensesList">
+                    <div class="no-expenses">No expenses added yet</div>
+                </div>
+            </div>
+        </div>
+    </div>
+
+    <script>
+        let expenses = [];
+        let budgetChart = null;
+        let comparisonChart = null;
+
+        function formatCurrency(amount) {
+            return '₹' + Math.round(amount).toLocaleString('en-IN');
+        }
+
+        function initCharts() {
+            // Pie Chart
+            const ctx1 = document.getElementById('budgetChart').getContext('2d');
+            budgetChart = new Chart(ctx1, {
+                type: 'doughnut',
+                data: {
+                    labels: ['Needs (50%)', 'Wants (30%)', 'Savings (20%)'],
+                    datasets: [{
+                        data: [50, 30, 20],
+                        backgroundColor: ['#00FF41', '#FF006E', '#00D9FF'],
+                        borderColor: '#0a0e27',
+                        borderWidth: 3
+                    }]
+                },
+                options: {
+                    responsive: true,
+                    maintainAspectRatio: false,
+                    plugins: {
+                        legend: {
+                            labels: {
+                                color: '#00D9FF',
+                                font: { size: 13, weight: 'bold' },
+                                padding: 20
+                            }
+                        }
+                    }
+                }
+            });
+
+            // Bar Chart
+            const ctx2 = document.getElementById('comparisonChart').getContext('2d');
+            comparisonChart = new Chart(ctx2, {
+                type: 'bar',
+                data: {
+                    labels: ['Needs', 'Wants', 'Savings'],
+                    datasets: [{
+                        label: 'Budget Target',
+                        data: [0, 0, 0],
+                        backgroundColor: '#00FF41',
+                        borderRadius: 8,
+                        borderSkipped: false
+                    },
+                    {
+                        label: 'Amount Spent',
+                        data: [0, 0, 0],
+                        backgroundColor: '#FF006E',
+                        borderRadius: 8,
+                        borderSkipped: false
+                    }]
+                },
+                options: {
+                    responsive: true,
+                    maintainAspectRatio: false,
+                    plugins: {
+                        legend: {
+                            labels: {
+                                color: '#00D9FF',
+                                font: { size: 13, weight: 'bold' },
+                                padding: 20
+                            }
+                        }
+                    },
+                    scales: {
+                        y: {
+                            beginAtZero: true,
+                            ticks: { 
+                                color: '#00D9FF',
+                                font: { size: 11, weight: 'bold' }
+                            },
+                            grid: { color: 'rgba(0, 217, 255, 0.1)' }
+                        },
+                        x: {
+                            ticks: { 
+                                color: '#00D9FF',
+                                font: { size: 11, weight: 'bold' }
+                            },
+                            grid: { color: 'rgba(0, 217, 255, 0.1)' }
+                        }
+                    }
+                }
+            });
+        }
+
+        function updateBudget() {
+            const income = parseFloat(document.getElementById('monthlyIncome').value) || 0;
+            const needs = income * 0.5;
+            const wants = income * 0.3;
+            const savings = income * 0.2;
+
+            // Top section - allocation boxes
+            document.getElementById('needsAmount').textContent = formatCurrency(needs);
+            document.getElementById('wantsAmount').textContent = formatCurrency(wants);
+            document.getElementById('savingsAmount').textContent = formatCurrency(savings);
+            document.getElementById('totalIncome').textContent = formatCurrency(income);
+
+            // Planning section - total budgets
+            document.getElementById('planNeedsAmount').textContent = formatCurrency(needs);
+            document.getElementById('planWantsAmount').textContent = formatCurrency(wants);
+            document.getElementById('planSavingsAmount').textContent = formatCurrency(savings);
+
+            // Needs breakdown (50%)
+            document.getElementById('planNeedsRent').textContent = formatCurrency(needs * 0.4);
+            document.getElementById('planNeedsFood').textContent = formatCurrency(needs * 0.3);
+            document.getElementById('planNeedsUtilities').textContent = formatCurrency(needs * 0.15);
+            document.getElementById('planNeedsTransport').textContent = formatCurrency(needs * 0.1);
+            document.getElementById('planNeedsInsurance').textContent = formatCurrency(needs * 0.05);
+
+            // Wants breakdown (30%)
+            document.getElementById('planWantsEntertainment').textContent = formatCurrency(wants * 0.35);
+            document.getElementById('planWantsDining').textContent = formatCurrency(wants * 0.3);
+            document.getElementById('planWantsShopping').textContent = formatCurrency(wants * 0.2);
+            document.getElementById('planWantsHobbies').textContent = formatCurrency(wants * 0.1);
+            document.getElementById('planWantsSubs').textContent = formatCurrency(wants * 0.05);
+
+            // Savings breakdown (20%)
+            document.getElementById('planSavingsEmergency').textContent = formatCurrency(savings * 0.4);
+            document.getElementById('planSavingsInvestment').textContent = formatCurrency(savings * 0.3);
+            document.getElementById('planSavingsRetirement').textContent = formatCurrency(savings * 0.15);
+            document.getElementById('planSavingsGoals').textContent = formatCurrency(savings * 0.1);
+            document.getElementById('planSavingsDebt').textContent = formatCurrency(savings * 0.05);
+
+            updateExpenseSummary();
+        }
+
+        function addExpense() {
+            const category = document.getElementById('expenseCategory').value;
+            const type = document.getElementById('expenseType').value;
+            const amount = parseFloat(document.getElementById('expenseAmount').value);
+
+            if (!category || !type || !amount || amount <= 0) {
+                alert('⚠️ Please fill all fields!');
+                return;
+            }
+
+            expenses.push({
+                id: Date.now(),
+                category,
+                type,
+                amount,
+                date: new Date().toLocaleDateString()
+            });
+
+            document.getElementById('expenseType').value = '';
+            document.getElementById('expenseAmount').value = '';
+            document.getElementById('expenseCategory').value = '';
+
+            updateExpenseSummary();
+            displayExpenses();
+        }
+
+        function deleteExpense(id) {
+            expenses = expenses.filter(e => e.id !== id);
+            updateExpenseSummary();
+            displayExpenses();
+        }
+
+        function clearAllExpenses() {
+            if (confirm('Clear all expenses?')) {
+                expenses = [];
+                updateExpenseSummary();
+                displayExpenses();
+            }
+        }
+
+        function displayExpenses() {
+            const list = document.getElementById('expensesList');
+            if (expenses.length === 0) {
+                list.innerHTML = '<div class="no-expenses">No expenses added yet</div>';
+                return;
+            }
+
+            list.innerHTML = expenses.map(exp => `
+                <div class="expense-item">
+                    <div class="expense-info">
+                        <div class="expense-type">${exp.type}</div>
+                        <div class="expense-meta">${exp.category} • ${exp.date}</div>
+                    </div>
+                    <div class="expense-amount">${formatCurrency(exp.amount)}</div>
+                    <button class="btn-delete" onclick="deleteExpense(${exp.id})">Delete</button>
+                </div>
+            `).join('');
+        }
+
+        function updateExpenseSummary() {
+            const income = parseFloat(document.getElementById('monthlyIncome').value) || 0;
+            const needsSpent = expenses.filter(e => e.category === 'Needs').reduce((sum, e) => sum + e.amount, 0);
+            const wantsSpent = expenses.filter(e => e.category === 'Wants').reduce((sum, e) => sum + e.amount, 0);
+            const savingsSpent = expenses.filter(e => e.category === 'Savings').reduce((sum, e) => sum + e.amount, 0);
+            const totalSpent = needsSpent + wantsSpent + savingsSpent;
+            const remaining = income - totalSpent;
+
+            // Update stats
+            document.getElementById('totalSpent').textContent = formatCurrency(totalSpent);
+            document.getElementById('remaining').textContent = formatCurrency(remaining);
+
+            // Calculate remaining balance for each category
+            const needsRemaining = (income * 0.5) - needsSpent;
+            const wantsRemaining = (income * 0.3) - wantsSpent;
+            const savingsRemaining = (income * 0.2) - savingsSpent;
+
+            // Update planning section with remaining balance breakdown
+            document.getElementById('planNeedsAmount').textContent = formatCurrency(needsRemaining);
+            document.getElementById('planWantsAmount').textContent = formatCurrency(wantsRemaining);
+            document.getElementById('planSavingsAmount').textContent = formatCurrency(savingsRemaining);
+
+            // Update sub-items based on remaining balance
+            document.getElementById('planNeedsRent').textContent = formatCurrency(needsRemaining * 0.4);
+            document.getElementById('planNeedsFood').textContent = formatCurrency(needsRemaining * 0.3);
+            document.getElementById('planNeedsUtilities').textContent = formatCurrency(needsRemaining * 0.15);
+            document.getElementById('planNeedsTransport').textContent = formatCurrency(needsRemaining * 0.1);
+            document.getElementById('planNeedsInsurance').textContent = formatCurrency(needsRemaining * 0.05);
+
+            document.getElementById('planWantsEntertainment').textContent = formatCurrency(wantsRemaining * 0.35);
+            document.getElementById('planWantsDining').textContent = formatCurrency(wantsRemaining * 0.3);
+            document.getElementById('planWantsShopping').textContent = formatCurrency(wantsRemaining * 0.2);
+            document.getElementById('planWantsHobbies').textContent = formatCurrency(wantsRemaining * 0.1);
+            document.getElementById('planWantsSubs').textContent = formatCurrency(wantsRemaining * 0.05);
+
+            document.getElementById('planSavingsEmergency').textContent = formatCurrency(savingsRemaining * 0.4);
+            document.getElementById('planSavingsInvestment').textContent = formatCurrency(savingsRemaining * 0.3);
+            document.getElementById('planSavingsRetirement').textContent = formatCurrency(savingsRemaining * 0.15);
+            document.getElementById('planSavingsGoals').textContent = formatCurrency(savingsRemaining * 0.1);
+            document.getElementById('planSavingsDebt').textContent = formatCurrency(savingsRemaining * 0.05);
+
+            // Update comparison chart
+            if (comparisonChart) {
+                comparisonChart.data.datasets[0].data = [income * 0.5, income * 0.3, income * 0.2];
+                comparisonChart.data.datasets[1].data = [needsSpent, wantsSpent, savingsSpent];
+                comparisonChart.update();
+            }
+        }
+
+        document.getElementById('monthlyIncome').addEventListener('input', updateBudget);
+
+        window.addEventListener('load', () => {
+            initCharts();
+            updateBudget();
+        });
+    </script>
+</body>
+</html>
